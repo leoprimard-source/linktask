@@ -48,7 +48,8 @@ const sms = sid => q("SELECT us.user_id id FROM user_stores us JOIN users u ON u
   });
   // 1. 一线员工：按门店执行力完成今日任务，其余漏做
   const hm = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);   // 当前时间 + 1 小时内到期的任务
-  const inst = q("SELECT id, store_id, assignee_id, need_photo, due_time, src, deleg_id FROM instances WHERE date=? AND status='pending' AND assignee_id IS NOT NULL AND (due_time IS NULL OR due_time<=? OR ?='1')", today, hm, process.env.FINAL || '');
+  // 经营月会由华通模拟回调判定完成，不参与手动提交。
+  const inst = q("SELECT id, store_id, assignee_id, need_photo, due_time, src, deleg_id FROM instances WHERE date=? AND status='pending' AND assignee_id IS NOT NULL AND src IS NOT 'meet' AND (due_time IS NULL OR due_time<=? OR ?='1')", today, hm, process.env.FINAL || '');
   const tpl = Object.fromEntries(q('SELECT id, need_value FROM templates').map(t => [t.id, t.need_value]));
   const nv = Object.fromEntries(q("SELECT id, src, src_id FROM instances WHERE date=?", today).map(i => [i.id, i.src === 'tpl' && tpl[i.src_id]]));
   // 同一人同一时点 3 项以上合成一张清单：逐项确认后一次提交，共用一轮照片；约 1% 的项目报异常
